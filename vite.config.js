@@ -10,7 +10,7 @@ const proxy = {
 };
 
 export default defineConfig({
-  build: { rolldownOptions: { input: ['index.html', 'studio/index.html'] } },
+  build: { rolldownOptions: { input: ['index.html', 'studio/index.html', 'privacy/index.html'] } },
   server: {
     host: '127.0.0.1',
     port: 4173,

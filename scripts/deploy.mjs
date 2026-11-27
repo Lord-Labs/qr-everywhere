@@ -9,6 +9,7 @@ const bindingTypes = {
   '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.svg': 'image/svg+xml',
+  '.png': 'image/png',
   '.webp': 'image/webp',
   '.woff2': 'font/woff2',
   '.woff': 'font/woff',
@@ -66,6 +67,7 @@ export function workerMetadata(database, jwt) {
     main_module: 'index.mjs',
     compatibility_date: '2026-11-27',
     compatibility_flags: ['nodejs_compat'],
+    keep_bindings: ['secret_text'],
     observability: { enabled: true, traces: { enabled: true, head_sampling_rate: 0.05 } },
     assets: { jwt, config: { html_handling: 'auto-trailing-slash', not_found_handling: 'none' } },
     bindings: [

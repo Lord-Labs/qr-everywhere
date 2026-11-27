@@ -1,4 +1,5 @@
 import { generateAuthenticationOptions, generateRegistrationOptions, verifyAuthenticationResponse, verifyRegistrationResponse } from '@simplewebauthn/server';
+import { finishGoogle, googleCookie, googleEnabled, startGoogle } from './google.mjs';
 
 const encoder = new TextEncoder();
 const authAge = 30 * 24 * 60 * 60;
@@ -39,7 +40,7 @@ export async function guestOwner(request) {
 export async function accountSession(request, db) {
   const token = readCookie(request, sessionCookie);
   if (!token) return null;
-  return db.prepare('SELECT a.id, a.username FROM sessions s JOIN accounts a ON a.id=s.account_id WHERE s.token=? AND s.expires>?')
+  return db.prepare('SELECT a.id, COALESCE(g.display_name,a.username) AS username FROM sessions s JOIN accounts a ON a.id=s.account_id LEFT JOIN google_identities g ON g.account_id=a.id WHERE s.token=? AND s.expires>?')
     .bind(await digest(token), Date.now()).first();
 }
 
@@ -132,19 +133,46 @@ async function finish(request, env, url, purpose) {
   } catch {
     return fail('Could not verify this passkey. Try again.');
   }
-  const guest = await guestOwner(request);
-  if (guest) edits.push(db.prepare('UPDATE codes SET owner=? WHERE owner=?').bind(accountOwner(account), guest));
+  const session = await openSession(db, url, account.id, await guestOwner(request), edits);
+  return reply({ username: account.username }, 200, [clear, session]);
+}
+
+async function openSession(db, url, id, guest, edits = []) {
+  if (guest) edits.push(db.prepare('UPDATE codes SET owner=? WHERE owner=?').bind(accountOwner({ id }), guest));
   const session = random();
   edits.push(db.prepare('DELETE FROM sessions WHERE expires<=?').bind(Date.now()));
-  edits.push(db.prepare('INSERT INTO sessions(token,account_id,expires) VALUES(?,?,?)').bind(await digest(session), account.id, Date.now() + authAge * 1000));
+  edits.push(db.prepare('INSERT INTO sessions(token,account_id,expires) VALUES(?,?,?)').bind(await digest(session), id, Date.now() + authAge * 1000));
   await db.batch(edits);
-  return reply({ username: account.username }, 200, [clear, cookie(sessionCookie, session, authAge, url)]);
+  return cookie(sessionCookie, session, authAge, url);
+}
+
+async function googleCallback(request, env, url) {
+  const response = new Headers({ ...headers, 'Referrer-Policy': 'no-referrer' });
+  response.append('Set-Cookie', googleCookie('', url));
+  try {
+    if (!googleEnabled(env)) throw new Error('Google is unavailable');
+    const account = await finishGoogle(request, env, url);
+    response.append('Set-Cookie', await openSession(env.DB, url, account.id, account.guest));
+    response.set('Location', '/studio/?notice=google-ok#codes');
+  } catch {
+    response.set('Location', '/studio/?notice=google-error#codes');
+  }
+  return new Response(null, { status: 303, headers: response });
 }
 
 export async function auth(request, env, url) {
-  if (url.pathname === '/api/auth/session' && request.method === 'GET') {
-    const account = await accountSession(request, env.DB);
-    return reply({ username: account?.username ?? null });
+  if (request.method === 'GET') {
+    if (url.pathname === '/api/auth/providers') {
+      if (!googleEnabled(env)) return reply({ google: false });
+      const account = await accountSession(request, env.DB);
+      const linked = account && await env.DB.prepare('SELECT subject FROM google_identities WHERE account_id=?').bind(account.id).first();
+      return reply({ google: true, linked: Boolean(linked) });
+    }
+    if (url.pathname === '/api/auth/google/callback') return googleCallback(request, env, url);
+    if (url.pathname === '/api/auth/session') {
+      const account = await accountSession(request, env.DB);
+      return reply({ username: account?.username ?? null });
+    }
   }
   if (request.method !== 'POST') return reply({ error: 'Method not allowed.' }, 405);
   if (request.headers.get('Origin') !== url.origin) return reply({ error: 'Open this action from QR Everywhere.' }, 403);
@@ -156,6 +184,13 @@ export async function auth(request, env, url) {
     const token = readCookie(request, sessionCookie);
     if (token) await env.DB.prepare('DELETE FROM sessions WHERE token=?').bind(await digest(token)).run();
     return reply({ username: null }, 200, [cookie(sessionCookie, '', 0, url)]);
+  }
+  if (url.pathname === '/api/auth/google/start') {
+    if (!googleEnabled(env)) return reply({ error: 'تسجيل الدخول عبر Google غير متاح حاليًا.' }, 503);
+    const token = readCookie(request, sessionCookie);
+    const sessionHash = token && await accountSession(request, env.DB) ? await digest(token) : null;
+    const flow = await startGoogle(env, url, sessionHash ? null : await guestOwner(request), sessionHash);
+    return reply({ url: flow.url }, 200, [googleCookie(flow.state, url)]);
   }
   const match = /^\/api\/auth\/(register|sign-in)\/(options|verify)$/.exec(url.pathname);
   if (!match) return reply({ error: 'Page not found.' }, 404);

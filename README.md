@@ -6,7 +6,7 @@
 - Customize the pattern and ink color, add a logo or blend an image into the code.
 - Test the QR in the browser and export a PNG.
 - Publish a permanent scan link, change its destination later and see total opens and the latest seven days.
-- Use the editor at `/studio/` as a guest, or sign in with a passkey to keep your codes across devices. The first sign-in moves guest codes from that browser into your account. Guests can also back up a workspace key under **My codes → Workspace access**.
+- Use the editor at `/studio/` as a guest, or sign in with Google or a passkey to keep your codes across devices. The first sign-in moves guest codes from that browser into your account. Guests can also back up a workspace key under **My codes → Workspace access**.
 
 Artwork stays in the browser. The destination, public file or contact, and aggregate opens are stored in Cloudflare D1. Files and contact cards are public to anyone with the scan link. A direct-link PNG has a fixed destination. A published PNG contains the permanent link. Scan counts represent opens of that link and may include repeated opens.
 
@@ -21,6 +21,10 @@ npm run check
 ```
 
 The local studio runs at `http://localhost:4173/studio/`. The development server uses SQLite in `.data/` and the same Worker request handler as production. Passkeys for the local hostname are separate from live accounts.
+
+## Google sign-in
+
+Register a Google OAuth web client with `https://qr.lordlabs.tech/api/auth/google/callback` as the authorized redirect URI. Save the OAuth credentials as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` Worker secrets. Google entry points appear only when both are set. Existing passkey users can link Google from **My codes**. The OAuth flow requests `openid profile`.
 
 ## Project layout
 

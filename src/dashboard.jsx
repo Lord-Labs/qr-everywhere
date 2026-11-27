@@ -39,7 +39,7 @@ function Chart({ days }) {
     <li key={day} title={day + ' · ' + count + ' عملية فتح'}><span className="bar-label">{count}</span><span className="bar-track"><span style={{ '--height': Math.round(100 * count / max) + '%' }} /></span><span>{formatter.format(new Date(day + 'T00:00:00Z'))}</span></li>)}</ul>;
 }
 
-export function Dashboard({ id, username, onSignIn }) {
+export function Dashboard({ id, username, onSignIn, canLinkGoogle }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [revision, setRevision] = useState(0);
@@ -70,7 +70,7 @@ export function Dashboard({ id, username, onSignIn }) {
           <span className="code-list-title"><strong>{code.title}</strong><small>{type.label}</small></span>
           <span className="code-count">{code.scanCount} مسح</span><ArrowUpRight size={17} aria-hidden="true" /></a></li>;
       })}</ul>}
-      {username ? <p className="account-note">سجّلت الدخول باسم <strong dir="auto">{username}</strong>. يمكنك فتح رموزك على أي جهاز تسجّل الدخول عليه.</p>
+      {username ? <div className="account-note">سجّلت الدخول باسم <strong dir="auto">{username}</strong>. {canLinkGoogle && <button type="button" className="text-button" onClick={() => onSignIn(true)}>اربط حساب Google</button>}</div>
         : <><div className="account-note">تريد فتح رموزك على جهاز آخر؟ <button type="button" className="text-button" onClick={onSignIn}>سجّل الدخول أو أنشئ حسابًا</button></div><Workspace refresh={refresh} /></>}
     </>}
   </main>;

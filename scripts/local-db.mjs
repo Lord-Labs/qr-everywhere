@@ -6,6 +6,7 @@ export function openLocalDatabase(filename = ':memory:') {
   sqlite.exec('PRAGMA foreign_keys=ON');
   sqlite.exec(readFileSync(new URL('../migrations/0001_initial.sql', import.meta.url), 'utf8'));
   sqlite.exec(readFileSync(new URL('../migrations/0002_accounts.sql', import.meta.url), 'utf8'));
+  sqlite.exec(readFileSync(new URL('../migrations/0003_google.sql', import.meta.url), 'utf8'));
 
   function prepare(sql) {
     const statement = sqlite.prepare(sql);

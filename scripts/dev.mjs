@@ -16,7 +16,7 @@ const api = createServer(async (incoming, outgoing) => {
       method, headers: incoming.headers,
       ...(['GET', 'HEAD'].includes(method) ? {} : { body: Readable.toWeb(incoming), duplex: 'half' }),
     });
-    const response = await worker.fetch(request, { DB });
+    const response = await worker.fetch(request, { DB, GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET });
     const headers = Object.fromEntries(response.headers);
     if (response.headers.has('Set-Cookie')) headers['set-cookie'] = response.headers.getSetCookie();
     outgoing.writeHead(response.status, headers);

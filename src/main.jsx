@@ -2,7 +2,7 @@ import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ArrowUpRight } from 'lucide-react';
 import { SignIn } from './sign-in.jsx';
-import { authRequest } from './api.js';
+import { authRequest, clearWorkspace } from './api.js';
 import './styles.css';
 
 const Home = lazy(() => import('./home.jsx'));
@@ -10,24 +10,24 @@ const Editor = lazy(() => import('./editor.jsx').then(({ Editor }) => ({ default
 const Dashboard = lazy(() => import('./dashboard.jsx').then(({ Dashboard }) => ({ default: Dashboard })));
 
 function Header({ studio, workspace, username, onSignIn, onSignOut }) {
-  return <header className={'header' + (studio ? '' : ' orbital-header')}><div className="wrap nav">
-    <a className="brand" href="/" aria-label="QR Everywhere — الرئيسية"><img src="/mark.svg" alt="" width="31" height="31" /><span lang="en" dir="ltr">QR Everywhere</span></a>
+  return <header className="header"><div className="wrap nav">
+    <a className="brand" href="/" aria-label="QR Everywhere — الرئيسية"><img src="/icon.png" alt="" width="31" height="31" /><span lang="en" dir="ltr">QR Everywhere</span></a>
     <nav aria-label="التنقّل الرئيسي">
-      {!studio && <><a className="nav-text site-nav-text" href="#features">المزايا</a><a className="nav-text site-nav-text" href="#product">داخل الاستوديو</a></>}
+      {!studio && <><a className="nav-text site-nav-text" href="#features">المزايا</a><a className="nav-text site-nav-text" href="#product">جرّب الرمز</a></>}
       {studio && <a className="nav-text studio-create" href="/studio/">إنشاء</a>}
       <a className="nav-text" href="/studio/#codes" aria-current={workspace ? 'page' : undefined}>رموزي</a>
       {username ? <button className="nav-text nav-action" onClick={onSignOut} type="button">خروج</button>
         : <button className="nav-text nav-action" onClick={onSignIn} type="button">دخول</button>}
-      {!studio && <a className="button orbital-nav-cta" href="/studio/">افتح الاستوديو</a>}
+      {!studio && <a className="button nav-cta" href="/studio/">افتح الاستوديو</a>}
     </nav>
   </div></header>;
 }
 
-function Footer({ studio }) {
-  return <footer className={'footer' + (studio ? '' : ' orbital-footer')}><div className="wrap footer-body">
-    <a className="brand" href="/"><img src="/mark.svg" alt="" width="28" height="28" /><span lang="en" dir="ltr">QR Everywhere</span></a>
-    <a className="labs" href="https://lordlabs.tech/" aria-label="مشروع من Lord Labs"><img src={studio ? '/media/lord-labs.svg' : '/media/lord-labs-light.svg'} alt="Lord Labs" width="101" height="28" /></a>
-    <a className="source-link" href="https://github.com/Lord-Labs/qr-everywhere"><img src="/media/github.svg" alt="" width="17" height="17" /> الشفرة المصدرية <ArrowUpRight size={14} aria-hidden="true" /></a>
+function Footer() {
+  return <footer className="footer"><div className="wrap footer-body">
+    <a className="brand" href="/"><img src="/icon.png" alt="" width="28" height="28" /><span lang="en" dir="ltr">QR Everywhere</span></a>
+    <a className="labs" href="https://lordlabs.tech/" aria-label="مشروع من Lord Labs"><img src="/media/lord-labs.svg" alt="Lord Labs" width="101" height="28" /></a>
+    <a className="source-link" href="https://github.com/Lord-Labs/qr-everywhere"><img src="/media/github.svg" alt="" width="17" height="17" /> الشفرة المصدرية <ArrowUpRight size={14} aria-hidden="true" /></a><a href="/privacy/">الخصوصية</a>
   </div></footer>;
 }
 
@@ -35,16 +35,31 @@ function App() {
   const studio = /^\/studio(?:\/|$)/.test(location.pathname);
   const [hash, setHash] = useState(location.hash);
   const [username, setUsername] = useState(null);
-  const [authError, setAuthError] = useState('');
+  const [authError, setAuthError] = useState(() => new URLSearchParams(location.search).get('notice') === 'google-error' ? 'تعذّر إكمال الدخول عبر Google. جرّب مرة تانية.' : '');
+  const [providers, setProviders] = useState({ google: false });
+  const [linking, setLinking] = useState(false);
   const signIn = useRef(null);
   const codes = studio && /^#codes(?:\/([A-Za-z0-9_-]{14}))?$/.exec(hash);
   useEffect(() => {
     const onHash = () => setHash(location.hash);
     window.addEventListener('hashchange', onHash);
-    authRequest('/session').then((session) => setUsername(session.username)).catch(() => {});
+    const address = new URL(location.href);
+    const notice = address.searchParams.get('notice');
+    if (notice) {
+      address.searchParams.delete('notice');
+      history.replaceState(null, '', address);
+    }
+    authRequest('/session').then((session) => {
+      if (notice === 'google-ok' && session.username) clearWorkspace();
+      setUsername(session.username);
+    }).catch(() => {});
+    authRequest('/providers').then(setProviders).catch(() => {});
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
-  const openSignIn = () => signIn.current.showModal();
+  function openSignIn(connectGoogle = false) {
+    setLinking(connectGoogle === true);
+    signIn.current.showModal();
+  }
   const signedIn = (name) => {
     setUsername(name);
     if (studio) location.hash = 'codes';
@@ -54,6 +69,7 @@ function App() {
     try {
       await authRequest('/sign-out', 'POST');
       setUsername(null);
+      setProviders(value => ({ ...value, linked: false }));
       setAuthError('');
       if (studio) location.hash = 'codes';
     } catch (error) { setAuthError(error.message); }
@@ -65,18 +81,18 @@ function App() {
     target.tabIndex = -1;
     target.focus();
   }
-  return <div className={studio ? 'app-shell' : 'app-shell orbital-shell'}>
+  return <div className={studio ? 'app-shell' : 'app-shell site-shell'}>
     <a href="#main" onClick={skip} className="skip">انتقل إلى المحتوى</a>
     <Header studio={studio} workspace={!!codes} username={username} onSignIn={openSignIn} onSignOut={signOut} />
     {authError && <p className="wrap error" role="alert">{authError}</p>}
     <Suspense fallback={<p className="wrap page-loading" role="status">جارٍ تحميل الصفحة…</p>}>
       {studio ? codes
-        ? <Dashboard key={(codes[1] || 'list') + ':' + (username || 'guest')} id={codes[1]} username={username} onSignIn={openSignIn} />
-        : <main className="studio-page" id="main"><Editor /></main>
+        ? <Dashboard key={(codes[1] || 'list') + ':' + (username || 'guest')} id={codes[1]} username={username} onSignIn={openSignIn} canLinkGoogle={providers.google && !providers.linked} />
+        : <main className="studio-page" id="main"><Editor username={username} onSignIn={openSignIn} /></main>
       : <Home />}
     </Suspense>
-    <Footer studio={studio} />
-    <SignIn ref={signIn} signedIn={signedIn} />
+    <Footer />
+    <SignIn ref={signIn} signedIn={signedIn} google={providers.google} linking={linking} />
   </div>;
 }
 
