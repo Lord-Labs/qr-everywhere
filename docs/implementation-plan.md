@@ -4,9 +4,9 @@
 
 **Architecture** Vite and React run the design editor in the browser. A Cloudflare Worker exposes public scan links and owner-only management endpoints backed by D1. Owner keys can be backed up and restored on another device. The browser processes artwork locally.
 
-**Design** Use editorial typography, ample whitespace, a neutral page and a restrained violet accent. Put a working editor directly beneath the hero. Use original QR artwork and product-specific copy.
+**Design** Use an Arabic RTL landing page with a photographic hero of a café terrace at dusk, Thmanyah title artwork, and real desktop/mobile studio captures. Keep creation and workspace operations at `/studio/`. Use locally installed Thmanyah Sans where available and a bundled Noto Sans Arabic fallback.
 
 1. Define and test link, file and contact validation, scan aggregation, ownership and vCard output. Keep scan URLs stable through updates.
 2. Build the editor with live preview, color and module controls, logo overlay, image blending and PNG export. Decode the rendered canvas and compare the result with the expected payload.
-3. Build My Codes with publishing, destination editing, portable access and seven days of scan counts. Test the editor and the public scan route together.
+3. Build My Codes with destination editing, guest access and seven days of scan counts. Offer optional passkey sign-in that adopts guest codes from the current browser. Verify returning sign-in, ownership and stable scan URLs.
 4. Publish `Lord-Labs/qr-everywhere` and deploy to `qr.lordlabs.tech`. Add it to the Lord Labs portfolio and register the local Git checkout as a Codex project.

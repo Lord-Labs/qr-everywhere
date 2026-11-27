@@ -42,7 +42,7 @@ test('publishes, scans, edits across types, protects ownership, and deletes', as
 
     assert.equal((await send(code, 'PUT', a, { title: 'Contact', kind: 'contact', name: 'Lina', email: 'lina@example.com' })).status, 200);
     assert.equal((await send(scan + '/file')).status, 404);
-    assert.match(await (await send(scan)).text(), /Save contact/);
+    assert.match(await (await send(scan)).text(), /احفظ جهة الاتصال/);
     assert.match(await (await send(scan + '/contact.vcf')).text(), /FN:Lina\r\n/);
     const stats = await (await send(code, 'GET', a)).json();
     assert.equal(stats.scanCount, 3);

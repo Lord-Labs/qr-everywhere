@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
+import { build } from 'esbuild';
 
 const worker = 'qr-everywhere';
 const bindingTypes = {
@@ -8,6 +9,7 @@ const bindingTypes = {
   '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.svg': 'image/svg+xml',
+  '.webp': 'image/webp',
   '.woff2': 'font/woff2',
   '.woff': 'font/woff',
 };
@@ -63,6 +65,7 @@ export function workerMetadata(database, jwt) {
   return {
     main_module: 'index.mjs',
     compatibility_date: '2026-11-27',
+    compatibility_flags: ['nodejs_compat'],
     observability: { enabled: true, traces: { enabled: true, head_sampling_rate: 0.05 } },
     assets: { jwt, config: { html_handling: 'auto-trailing-slash', not_found_handling: 'none' } },
     bindings: [
@@ -73,7 +76,13 @@ export function workerMetadata(database, jwt) {
   };
 }
 
+async function bundleWorker() {
+  const bundle = await build({ entryPoints: ['worker/index.mjs'], platform: 'node', format: 'esm', bundle: true, minify: true, write: false });
+  return bundle.outputFiles[0].text;
+}
+
 async function main() {
+  if (process.argv[2] === 'worker-source') { console.log(await bundleWorker()); return; }
   const entries = await assets();
   if (process.argv[2] === 'manifest') { console.log(JSON.stringify(getManifest(entries))); return; }
   if (process.argv[2] === 'upload-session') {
@@ -87,13 +96,15 @@ async function main() {
   if (!token || !account || !database) throw new Error('Set CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID and QR_DATABASE_ID.');
   const root = '/accounts/' + account;
   const path = root + '/workers/scripts/' + worker;
-  const sql = await readFile('migrations/0001_initial.sql', 'utf8');
-  await cloudflare(root + '/d1/database/' + database + '/query', 'POST', token, { sql });
+  for (const migration of (await readdir('migrations')).filter((name) => name.endsWith('.sql')).sort()) {
+    const sql = await readFile(join('migrations', migration), 'utf8');
+    await cloudflare(root + '/d1/database/' + database + '/query', 'POST', token, { sql });
+  }
   const session = await cloudflare(path + '/assets-upload-session', 'POST', token, { manifest: getManifest(entries) });
   const jwt = await upload(account, entries, session);
   const form = new FormData();
   form.set('metadata', JSON.stringify(workerMetadata(database, jwt)));
-  for (const file of ['index.mjs', 'model.mjs']) form.set(file, new Blob([await readFile('worker/' + file)], { type: 'application/javascript+module' }), file);
+  form.set('index.mjs', new Blob([await bundleWorker()], { type: 'application/javascript+module' }), 'index.mjs');
   await cloudflare(path, 'PUT', token, form);
   console.log('Deployed Worker ' + worker + '.');
 }

@@ -1,4 +1,5 @@
 import { dailyScans, destination, detectFile, InputError, maxFileBytes, vcard } from './model.mjs';
+import { auth, getOwner } from './auth.mjs';
 
 const noCache = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' };
 const json = (value, status = 200) => Response.json(value, { status, headers: noCache });
@@ -7,14 +8,6 @@ const scanId = '[A-Za-z0-9_-]{14}';
 const scanPath = new RegExp('^/q/(' + scanId + ')(?:/(file|contact\\.vcf))?/?$');
 const codePath = new RegExp('^/api/codes/(' + scanId + ')/?$');
 const chunkBytes = 512 * 1024;
-const text = new TextEncoder();
-
-async function workspace(request) {
-  const key = request.headers.get('X-Workspace-Key') ?? '';
-  if (!/^[\da-f]{64}$/.test(key)) return null;
-  const hash = await crypto.subtle.digest('SHA-256', text.encode(key));
-  return Array.from(new Uint8Array(hash), (part) => part.toString(16).padStart(2, '0')).join('');
-}
 
 function createId() {
   const bytes = crypto.getRandomValues(new Uint8Array(10));
@@ -108,7 +101,8 @@ async function save(db, request, owner, previous) {
 }
 
 async function manage(request, env, url) {
-  const owner = await workspace(request);
+  const owner = await getOwner(request, env.DB);
+  if (!owner && request.method === 'GET' && url.pathname === '/api/codes') return json({ codes: [] });
   if (!owner) return failure('Open or restore a workspace first.', 401);
   const method = request.method;
   const db = env.DB;
@@ -123,7 +117,7 @@ async function manage(request, env, url) {
     if (method === 'POST') return save(db, request, owner);
     if (method === 'GET') {
       const { results } = await db.prepare(
-        'SELECT c.id,c.title,c.kind,c.updated_at AS updatedAt,(SELECT COALESCE(SUM(s.count),0) FROM scans s WHERE s.code_id=c.id) AS scanCount FROM codes c WHERE c.owner=? ORDER BY c.updated_at DESC LIMIT 100',
+        'SELECT c.id,c.title,c.kind,c.updated_at AS updatedAt,(SELECT COALESCE(SUM(s.count),0) FROM scans s WHERE s.code_id=c.id) AS scanCount FROM codes c WHERE c.owner=? ORDER BY c.updated_at DESC LIMIT 1000',
       ).bind(owner).all();
       return json({ codes: results });
     }
@@ -147,21 +141,21 @@ function safe(value) {
 }
 
 function landing(title, label, sub, href, button, status = 200) {
-  const body = '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>' + safe(title) + ' · QR Everywhere</title><link rel="stylesheet" href="/scan.css"><main><header><a href="/">QR Everywhere</a></header><article><p class="label">' + safe(label) + '</p><h1>' + safe(title) + '</h1>' + (sub ? '<p>' + safe(sub) + '</p>' : '') + '<a class="button" href="' + safe(href) + '">' + safe(button) + '</a></article><footer>By Lord Labs</footer></main></html>';
+  const body = '<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>' + safe(title) + ' · QR Everywhere</title><link rel="stylesheet" href="/scan.css"><main><header><a href="/" dir="ltr"><img src="/mark.svg" width="31" height="31" alt="">QR Everywhere</a></header><article><p class="label">' + safe(label) + '</p><h1 dir="auto">' + safe(title) + '</h1>' + (sub ? '<p dir="auto">' + safe(sub) + '</p>' : '') + '<a class="button" href="' + safe(href) + '">' + safe(button) + '</a></article><footer><a href="https://lordlabs.tech/" aria-label="مشروع من Lord Labs"><img src="/media/lord-labs.svg" width="101" height="28" alt="Lord Labs"></a></footer></main></html>';
   return new Response(body, { status, headers: { ...noCache, 'Content-Type': 'text/html; charset=utf-8',
-    'Content-Security-Policy': "default-src 'none'; style-src 'self'; frame-ancestors 'none'; base-uri 'none'" } });
+    'Content-Security-Policy': "default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; frame-ancestors 'none'; base-uri 'none'" } });
 }
 
 async function scan(request, db, id, action) {
   const head = request.method === 'HEAD';
   if (!head && request.method !== 'GET') return failure('Method not allowed.', 405);
   const row = await db.prepare('SELECT id,title,kind,payload FROM codes WHERE id=?').bind(id).first();
-  if (!row) return landing('This code is unavailable.', 'QR Everywhere', 'The owner may have removed it.', '/', 'Create a QR code', 404);
+  if (!row) return landing('هذا الرمز غير متاح', 'QR Everywhere', 'ربما أزال صاحب الرمز هذه الوجهة.', '/', 'أنشئ رمز QR', 404);
   const info = JSON.parse(row.payload);
   const path = '/q/' + id;
   if (action === 'file' && row.kind === 'file') {
     const { results } = await db.prepare('SELECT data FROM file_chunks WHERE code_id = ? ORDER BY position').bind(id).all();
-    if (!results.length) return failure('File unavailable.', 404);
+    if (!results.length) return failure('الملف غير متاح.', 404);
     const parts = results.map(({ data }) => new Uint8Array(data));
     const filename = encodeURIComponent(info.filename).replace(/[!'()*]/g, (char) => '%' + char.charCodeAt(0).toString(16));
     return new Response(head ? null : new Blob(parts), { headers: { ...noCache, 'Content-Type': info.mime,
@@ -171,7 +165,7 @@ async function scan(request, db, id, action) {
   if (action === 'contact.vcf' && row.kind === 'contact') return new Response(head ? null : vcard(info), {
     headers: { ...noCache, 'Content-Type': 'text/vcard; charset=utf-8', 'Content-Disposition': 'attachment; filename="contact.vcf"' },
   });
-  if (action) return failure('This destination changed. Open the QR link again.', 404);
+  if (action) return failure('تغيّرت الوجهة. افتح رابط المسح من جديد.', 404);
   if (!head && request.headers.get('Sec-Purpose') !== 'prefetch' && request.headers.get('Purpose') !== 'prefetch') {
     const day = new Date().toISOString().slice(0, 10);
     try {
@@ -180,18 +174,19 @@ async function scan(request, db, id, action) {
     } catch (error) { console.error('Failed to record scan', error.message); }
   }
   if (row.kind === 'link') return new Response(null, { status: 302, headers: { ...noCache, Location: info.url } });
-  if (row.kind === 'file') return landing(row.title, 'Shared file', info.filename, path + '/file', 'Download file');
-  return landing(info.name, 'Contact card', info.organization, path + '/contact.vcf', 'Save contact');
+  if (row.kind === 'file') return landing(row.title, 'ملف مشترك', info.filename, path + '/file', 'نزّل الملف');
+  return landing(info.name, 'بطاقة جهة اتصال', info.organization, path + '/contact.vcf', 'احفظ جهة الاتصال');
 }
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     try {
+      if (url.pathname.startsWith('/api/auth/')) return await auth(request, env, url);
       if (url.pathname.startsWith('/api/')) return await manage(request, env, url);
       if (url.pathname.startsWith('/q/')) {
         const parts = scanPath.exec(url.pathname);
-        if (!parts) return landing('This code is unavailable.', 'QR Everywhere', '', '/', 'Create a QR code', 404);
+        if (!parts) return landing('هذا الرمز غير متاح', 'QR Everywhere', '', '/', 'أنشئ رمز QR', 404);
         const response = await scan(request, env.DB, parts[1], parts[2]);
         return request.method === 'HEAD' ? new Response(null, { status: response.status, headers: response.headers }) : response;
       }

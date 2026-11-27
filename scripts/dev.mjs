@@ -10,12 +10,16 @@ const DB = openLocalDatabase('.data/qr-everywhere.sqlite');
 const api = createServer(async (incoming, outgoing) => {
   try {
     const method = incoming.method;
-    const request = new Request('http://' + incoming.headers.host + incoming.url, {
+    const host = incoming.headers['x-qr-local-host'];
+    const origin = /^(localhost|127\.0\.0\.1):4173$/.test(host) ? host : incoming.headers.host;
+    const request = new Request('http://' + origin + incoming.url, {
       method, headers: incoming.headers,
       ...(['GET', 'HEAD'].includes(method) ? {} : { body: Readable.toWeb(incoming), duplex: 'half' }),
     });
     const response = await worker.fetch(request, { DB });
-    outgoing.writeHead(response.status, Object.fromEntries(response.headers));
+    const headers = Object.fromEntries(response.headers);
+    if (response.headers.has('Set-Cookie')) headers['set-cookie'] = response.headers.getSetCookie();
+    outgoing.writeHead(response.status, headers);
     if (response.body) Readable.fromWeb(response.body).pipe(outgoing);
     else outgoing.end();
   } catch { outgoing.writeHead(500).end(); }

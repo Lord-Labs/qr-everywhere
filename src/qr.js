@@ -1,8 +1,8 @@
 import QRCode from 'qrcode';
 import jsQR from 'jsqr';
 
-export const initialStyle = { ink: '#211b30', paper: '#ffffff', shape: 'Rounded', mode: 'Classic' };
-export const swatches = ['#211b30', '#5936a6', '#185642', '#8a341c', '#193e69'];
+export const initialStyle = { ink: '#171717', paper: '#ffffff', shape: 'Rounded', mode: 'Classic' };
+export const swatches = ['#171717', '#5936a6', '#185642', '#8a341c', '#193e69'];
 const baseSize = 1024;
 
 function rgb(hex) {
@@ -94,24 +94,24 @@ export function verifyQr(canvas, expected) {
   });
 }
 
-export function makeExampleArt() {
+export function makeExampleArt(monochrome = false) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 560;
   const context = canvas.getContext('2d');
-  context.fillStyle = '#e4d8fb';
+  context.fillStyle = monochrome ? '#eee' : '#e4d8fb';
   context.fillRect(0, 0, 560, 560);
-  context.fillStyle = '#ffaf85';
+  context.fillStyle = monochrome ? '#9d9d9d' : '#ffaf85';
   context.beginPath();
   context.arc(365, 177, 87, 0, Math.PI * 2);
   context.fill();
-  context.fillStyle = '#7e52c8';
+  context.fillStyle = monochrome ? '#6a6a6a' : '#7e52c8';
   context.beginPath();
   context.moveTo(0, 429);
   context.quadraticCurveTo(155, 90, 316, 471);
   context.lineTo(560, 560);
   context.lineTo(0, 560);
   context.fill();
-  context.fillStyle = '#332052';
+  context.fillStyle = monochrome ? '#343434' : '#332052';
   context.beginPath();
   context.moveTo(122, 560);
   context.quadraticCurveTo(340, 277, 560, 360);
@@ -122,7 +122,7 @@ export function makeExampleArt() {
 
 export async function readArtwork(file) {
   if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 10 * 1024 * 1024) {
-    throw new Error('Choose a PNG, JPG or WebP up to 10 MB.');
+    throw new Error('اختر صورة PNG أو JPG أو WebP بحجم لا يتجاوز ١٠ ميغابايت.');
   }
   const url = URL.createObjectURL(file);
   try {
@@ -131,7 +131,7 @@ export async function readArtwork(file) {
     await image.decode();
     return image;
   } catch {
-    throw new Error('This image could not be opened.');
+    throw new Error('تعذّر فتح هذه الصورة.');
   } finally { URL.revokeObjectURL(url); }
 }
 
