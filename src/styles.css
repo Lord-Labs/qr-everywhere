@@ -1,4 +1,4 @@
-@font-face { font-family: "Qahwa Arabic"; src: url("/fonts/qahwa-arabic.otf") format("opentype"); font-style: normal; font-weight: 400; font-display: swap; }
+@font-face { font-family: "Qahwa Arabic"; src: url("/fonts/qahwa-arabic.woff2") format("woff2"); font-style: normal; font-weight: 400; font-display: swap; }
 @font-face { font-family: "Thmanyah Sans Local"; src: local("thmanyah Sans Regular"), local("thmanyahsans-Regular"); font-weight: 400; }
 @font-face { font-family: "Thmanyah Sans Local"; src: local("thmanyah Sans Bold"), local("thmanyahsans-Bold"); font-weight: 600 900; }
 @font-face { font-family: "Thmanyah Display Local"; src: local("thmanyah Serif Display Bold"), local("thmanyahserifdisplay-Bold"); font-weight: 700 900; }
