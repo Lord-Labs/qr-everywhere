@@ -1,26 +1,26 @@
 .orbital-shell {
-  --night: #0c1410;
-  --surface: #152019;
-  --moon: #f3f6ec;
-  --muted-night: #becabc;
-  --night-rule: #2b3a2f;
-  --night-accent: #d2f49c;
+  --night: #11151f;
+  --surface: #1a202a;
+  --moon: #f5f2ef;
+  --muted-night: #d0cbd0;
+  --night-rule: #343a46;
+  --night-accent: #eac6ba;
   color: var(--moon);
   background: var(--night);
 }
-.orbital-header { position: relative; z-index: 2; border-color: #a1d7ad28; }
+.orbital-header { position: relative; z-index: 2; border-color: #bfb0c228; }
 .orbital-header .nav-text, .orbital-footer a:not(.brand) { color: var(--muted-night); }
 .orbital-header .nav-text:hover, .orbital-footer a:hover { color: var(--moon); }
-.orbital-header .brand img, .orbital-footer .brand img { border: 1px solid #d2f49c55; border-radius: .53rem; }
-.orbital-nav-cta, .hero-button { color: #172410; background: var(--night-accent); border-color: var(--night-accent); }
-.orbital-nav-cta:hover, .hero-button:hover { background: #e7ffbe; border-color: #e7ffbe; }
+.orbital-header .brand img, .orbital-footer .brand img { border: 1px solid #eac6ba55; border-radius: .53rem; }
+.orbital-nav-cta, .hero-button { color: #211b23; background: var(--night-accent); border-color: var(--night-accent); }
+.orbital-nav-cta:hover, .hero-button:hover { background: #f7e0d8; border-color: #f7e0d8; }
 .orbital-shell :focus-visible { outline-color: var(--night-accent); }
 .orbital-shell p { color: var(--muted-night); }
 
 .orbital-hero { position: relative; isolation: isolate; padding-block: clamp(3.2rem, 7vw, 6.4rem) 0; text-align: center; overflow: clip; }
-.orbit-scene, .orbit-scene::after { position: absolute; inset: 0; z-index: -1; }
-.orbit-scene::after { content: ""; background: linear-gradient(180deg, #0c1410ec 0%, #0c1410a6 24%, #0c14104d 49%, #0c141020 67%, #0c1410 100%); }
-.orbit-scene img { width: 100%; height: 100%; object-fit: cover; object-position: center 56%; }
+.orbit-scene { position: absolute; inset: -1rem; z-index: -2; display: block; pointer-events: none; }
+.orbital-hero::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(180deg, #11151f 0%, #11151f44 19%, transparent 53%, #11151f23 72%, #11151f 100%); }
+.orbit-scene img { width: 100%; height: 100%; object-fit: cover; object-position: center 60%; }
 .hero-copy { position: relative; }
 .hero-copy h1 { font-size: clamp(3rem, 1.35rem + 5.3vw, 6.4rem); line-height: 1.18; text-wrap: balance; margin: 0 auto 1rem; }
 .hero-copy h1 img { display: block; block-size: auto; margin-inline: auto; }
@@ -29,24 +29,24 @@
 .hero-copy p { max-inline-size: 30rem; margin: 0 auto 1.55rem; font-size: clamp(1rem, .91rem + .45vw, 1.18rem); line-height: 1.85; }
 .hero-button { min-block-size: 3.25rem; padding-inline: 1.18rem; }
 .horizon-screens { position: relative; max-inline-size: 63rem; margin-block: clamp(2.75rem, 5.2vw, 4.65rem) 0; padding-inline-end: 4.5rem; }
-.screen-desktop, .screen-phone { margin: 0; position: relative; border: 1px solid #94a894; background: #18251c; overflow: clip; box-shadow: 0 1.15rem 4rem #0009; }
+.screen-desktop, .screen-phone { margin: 0; position: relative; border: 1px solid #9993a3; background: #202332; overflow: clip; box-shadow: 0 1.15rem 4rem #0009; }
 .screen-desktop { border-radius: .95rem .95rem 0 0; aspect-ratio: 2.18; mask-image: linear-gradient(#000 80%, transparent 100%); }
 .screen-desktop img, .screen-phone img { width: 100%; height: auto; }
-.device-bar { direction: ltr; min-block-size: 1.55rem; display: flex; align-items: center; gap: .3rem; padding-inline: .78rem; background: #203126; }
-.device-bar span { width: .37rem; height: .37rem; background: #819481; border-radius: 50%; }
+.device-bar { direction: ltr; min-block-size: 1.55rem; display: flex; align-items: center; gap: .3rem; padding-inline: .78rem; background: #242836; }
+.device-bar span { width: .37rem; height: .37rem; background: #9293a2; border-radius: 50%; }
 .screen-phone { position: absolute; z-index: 1; inset-block-start: 13%; inset-inline-end: 0; inline-size: 21%; aspect-ratio: .63; border-radius: 1.2rem 1.2rem 0 0; background: #f6f7f1; mask-image: linear-gradient(#000 84%, transparent 100%); }
 .orbital-features { padding-block: clamp(1.5rem, 4vw, 3.7rem) clamp(3rem, 7vw, 6rem); }
 .orbital-section-title { text-align: center; margin-block-end: 1.4rem; }
 .orbital-section-title h2 { margin: 0; }
 .orbital-features article { background: var(--surface); border-color: var(--night-rule); padding: 1.45rem; }
-.orbital-features .feature-icon { color: var(--night-accent); background: #233629; }
+.orbital-features .feature-icon { color: var(--night-accent); background: #2e2e39; }
 .orbital-features h2 { font: 720 1.13rem/1.45 var(--sans); margin-block: .85rem .35rem; }
 .orbital-features p { line-height: 1.75; }
 
 .product-gallery { scroll-margin-block-start: 1.4rem; max-inline-size: 63rem; padding-block-end: clamp(2.7rem, 7vw, 5.8rem); }
 .gallery-tabs { display: flex; gap: .26rem; padding: .25rem; inline-size: fit-content; max-inline-size: 100%; margin: 0 auto 1rem; background: var(--surface); border: 1px solid var(--night-rule); border-radius: .7rem; }
 .gallery-tabs button { display: flex; gap: .42rem; align-items: center; justify-content: center; min-block-size: 2.75rem; padding: .35rem .85rem; border: 1px solid transparent; color: var(--muted-night); background: transparent; border-radius: .45rem; font-weight: 650; white-space: nowrap; font-size: .86rem; }
-.gallery-tabs button[aria-pressed="true"] { border-color: #4a6348; background: #283d2b; color: var(--night-accent); }
+.gallery-tabs button[aria-pressed="true"] { border-color: #63515c; background: #372d3a; color: var(--night-accent); }
 .real-capture { margin: 0; background: var(--surface); border: 1px solid var(--night-rule); border-radius: 1rem; overflow: clip; }
 .real-capture > picture { display: block; aspect-ratio: 1280 / 800; background: #f6f7f1; }
 .real-capture img { inline-size: 100%; block-size: 100%; object-fit: contain; }
@@ -54,7 +54,7 @@
 .orbital-shell .faq, .orbital-shell .faq details, .orbital-footer { border-color: var(--night-rule); }
 .orbital-shell .faq svg { color: var(--night-accent); flex: 0 0 auto; }
 .orbital-footer .source-link img { filter: invert(1); }
-.print-scene { display: grid; align-items: center; min-block-size: 19rem; text-align: center; background: linear-gradient(#0c1410, #0c141097 55%, #0c1410), url('/media/cafe-terrace.webp') center 75% / cover; }
+.print-scene { display: grid; align-items: center; min-block-size: 19rem; text-align: center; background: linear-gradient(#11151f, #11151f97 55%, #11151f), url('/media/twilight-valley.webp') center 75% / cover; }
 .print-copy { padding-block: 3rem; }
 .print-copy h2 { margin-block-end: 1.25rem; }
 
@@ -71,7 +71,7 @@
   .orbital-features h2 { margin-block: 0 .15rem; }
   .real-capture { max-inline-size: 26rem; margin-inline: auto; }
   .real-capture > picture { aspect-ratio: 390 / 844; }
-  .print-scene { min-block-size: 15rem; background-image: linear-gradient(#0c1410, #0c141097 55%, #0c1410), url('/media/cafe-terrace-mobile.webp'); }
+  .print-scene { min-block-size: 15rem; background-image: linear-gradient(#11151f, #11151f97 55%, #11151f), url('/media/twilight-valley-mobile.webp'); }
 }
 @media (max-width: 31rem) {
   .gallery-tabs { gap: .07rem; }

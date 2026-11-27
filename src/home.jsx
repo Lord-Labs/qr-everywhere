@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Activity, ArrowUpRight, ChevronDown, Link2, Paintbrush, Shuffle } from 'lucide-react';
-import { AnimatePresence, LazyMotion, domAnimation, m, useReducedMotion } from 'motion/react';
+import { AnimatePresence, LazyMotion, domAnimation, m, useReducedMotion, useSpring } from 'motion/react';
 import './landing.css';
 
 const features = [
@@ -22,12 +22,32 @@ const questions = [
   ['محتاج حساب علشان أبدأ؟', 'تقدر تنشئ وتدير رموزك كضيف في نفس المتصفح. لو حابب تفتحها من جهاز آخر، استخدم مفتاح مساحة العمل أو أنشئ حسابًا بمفتاح مرور.'],
 ];
 
+const sceneSpring = { stiffness: 95, damping: 23, mass: .85 };
+
 function Hero({ reduce }) {
-  return <section className="orbital-hero" aria-labelledby="hero-title">
-    <picture className="orbit-scene" aria-hidden="true">
-      <source srcSet="/media/cafe-terrace-mobile.webp" media="(max-width: 46rem)" />
-      <img src="/media/cafe-terrace.webp" alt="" width="1536" height="1024" fetchPriority="high" />
-    </picture>
+  const x = useSpring(0, sceneSpring);
+  const y = useSpring(0, sceneSpring);
+
+  function followPointer(event) {
+    if (event.pointerType !== 'mouse') return;
+    const bounds = event.currentTarget.getBoundingClientRect();
+    x.set(22 * ((event.clientX - bounds.left) / bounds.width - .5));
+    y.set(13 * ((event.clientY - bounds.top) / bounds.height - .5));
+  }
+
+  function centerScene() {
+    x.set(0);
+    y.set(0);
+  }
+
+  return <section className="orbital-hero" aria-labelledby="hero-title"
+    onPointerMove={reduce ? undefined : followPointer}
+    onPointerLeave={reduce ? undefined : centerScene}
+    onPointerCancel={reduce ? undefined : centerScene}>
+    <m.picture className="orbit-scene" aria-hidden="true" style={reduce ? undefined : { x, y }}>
+      <source srcSet="/media/twilight-valley-mobile.webp" media="(max-width: 46rem)" />
+      <img src="/media/twilight-valley.webp" alt="" width="1536" height="1024" fetchPriority="high" />
+    </m.picture>
     <div className="hero-copy wrap">
       <h1 id="hero-title">
         <span className="visually-hidden">رمز <bdi>QR</bdi> على ذوقك، يتغيّر بعد الطباعة</span>
