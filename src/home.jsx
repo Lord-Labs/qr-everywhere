@@ -1,98 +1,120 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowUpLeft, ChartNoAxesColumn, ChevronDown, Link2, Palette, Repeat2, ScanLine } from 'lucide-react';
-import { LazyMotion, domAnimation, m, useReducedMotion, useSpring } from 'motion/react';
-import { initialStyle, paintQr } from './qr.js';
+import React, { useEffect, useState } from 'react';
+import { ArrowDown, ArrowUpLeft, ChartNoAxesColumn, ChevronDown, Expand, Link2, Palette, ScanLine } from 'lucide-react';
 import './landing.css';
 
-const demoStyles = [
-  { key: 'classic', label: 'كلاسيكي', ink: '#242338', shape: 'Square', mode: 'Classic' },
-  { key: 'dots', label: 'نقاط', ink: '#352cc9', shape: 'Dots', mode: 'Classic' },
-  { key: 'logo', label: 'مع شعار', ink: '#352cc9', shape: 'Rounded', mode: 'Logo' },
+const features = [
+  { icon: Link2, title: 'اختَر الوجهة', copy: 'شارك رابطًا أو ملفًا أو بطاقة جهة اتصال من رمز واحد.' },
+  { icon: Palette, title: 'صمّم الرمز بطريقتك', copy: 'خصّص اللون وشكل الوحدات، وأضف شعارك لو حابب.' },
+  { icon: ScanLine, title: 'افحصه ونزّله', copy: 'اتأكد إن الرمز بيتقري، ونزّل PNG للمشاركة أو الطباعة.' },
 ];
 
-function Demo() {
-  const [selected, select] = useState(1);
-  const [logo, setLogo] = useState(null);
-  const reduceMotion = useReducedMotion();
-  const x = useSpring(0, { stiffness: 145, damping: 24 });
-  const y = useSpring(0, { stiffness: 145, damping: 24 });
-  const canvas = useRef(null);
-  useEffect(() => {
-    let active = true;
-    const image = new Image();
-    image.src = '/media/scanner-icon.webp';
-    image.decode().then(() => { if (active) setLogo(image); }).catch(() => {});
-    return () => { active = false; };
-  }, []);
-  useEffect(() => {
-    paintQr(canvas.current, new URL('/studio/', location.origin).href, { ...initialStyle, ...demoStyles[selected] }, logo);
-  }, [selected, logo]);
+const screens = [
+  { id: 'editor', icon: Palette, label: 'إنشاء الرمز', alt: 'استوديو QR يعرض حقل الرابط ومعاينة الرمز وأزرار التنزيل والحفظ', caption: 'الوجهة والمعاينة والتنزيل في شاشة واحدة.' },
+  { id: 'report', icon: ChartNoAxesColumn, label: 'إدارة الرموز', alt: 'صفحة رمز محفوظ تعرض مخطط المسحات وخيارات تعديل الوجهة', caption: 'عدّل الوجهة بعد الطباعة وتابع نشاط كل رمز.' },
+];
 
-  function move(event) {
-    if (reduceMotion || event.pointerType !== 'mouse') return;
-    const bounds = event.currentTarget.getBoundingClientRect();
-    x.set(((event.clientX - bounds.left) / bounds.width - .5) * 22);
-    y.set(((event.clientY - bounds.top) / bounds.height - .5) * 22);
-  }
-  function reset() {
-    x.set(0);
-    y.set(0);
-  }
-  return <div className="hero-demo" onPointerMove={move} onPointerLeave={reset} onPointerCancel={reset}>
-    <div className="demo-orbit" aria-hidden="true" />
-    <div className="demo-card">
-      <div className="demo-top"><span><ScanLine size={17} aria-hidden="true" /> جرّب شكل الرمز</span></div>
-      <canvas ref={canvas} role="img" aria-label="رمز QR تجريبي يفتح الاستوديو" />
-      <div className="demo-modes" role="group" aria-label="شكل الرمز التجريبي">
-        {demoStyles.map(({ key, label }, index) => <button key={key} type="button" aria-pressed={selected === index} onClick={() => select(index)}>{label}</button>)}
-      </div>
-    </div>
-    <m.div className="demo-sticker" aria-hidden="true" style={reduceMotion ? undefined : { x, y }}>
-      <img src="/media/scanner-icon.webp" width="512" height="512" alt="" />
-    </m.div>
-    <span className="demo-caption"><Link2 size={15} aria-hidden="true" /> <bdi>qr.lordlabs.tech</bdi></span>
-  </div>;
+const questions = [
+  ['أقدر أنزّل رمز من غير حساب؟', 'أيوه. تقدر تنزّل رمز لأي رابط بصيغة PNG مباشرة.'],
+  ['أقدر أغيّر الوجهة بعد الطباعة؟', 'أيوه. احفظ الرمز للتعديل قبل الطباعة، وبعدها غيّر وجهته من «رموزي».'],
+  ['إيه الملفات اللي أقدر أشاركها؟', 'PDF أو PNG أو JPG أو WebP بحجم يصل إلى ٨ ميغابايت.'],
+];
+
+function studioCapture(id) {
+  return '/media/garden-' + id + '.webp';
 }
 
-const features = [
-  { icon: Palette, title: 'خليه شبهك', copy: 'اختَر اللون وشكل النقاط، وحط شعارك في المنتصف أو ادمج صورة في الرمز.' },
-  { icon: Repeat2, title: 'اطبع مرة واحدة', copy: 'احفظ رمزًا قابلًا للتعديل. لما الرابط أو الملف يتغيّر، حدّثه من «رموزي».' },
-  { icon: ChartNoAxesColumn, title: 'تابع مرات المسح', copy: 'شوف إجمالي الفتحات ونشاط كل يوم خلال آخر أسبوع.' },
-];
-const questions = [
-  ['أقدر أنزّل رمز من غير حساب؟', 'أيوه. لأي رابط، تقدر تنزّل PNG مباشرة. حفظ رمز قابل للتعديل يتيح لك تغيير الوجهة ومتابعة المسحات.'],
-  ['إيه الوجهات اللي أقدر أشاركها؟', 'رابط، ملف PDF أو صورة حتى ٨ ميغابايت، أو بطاقة جهة اتصال. أي شخص معه رابط المسح يقدر يفتح الوجهة.'],
-  ['هل الشعار أو الصورة بيأثروا على القراءة؟', 'الاستوديو بيفحص الرمز قبل التنزيل. لو هتطبع كمية كبيرة، جرّب مسح نسخة مطبوعة الأول.'],
-];
+function ProductScreen({ screen, lazy = false }) {
+  return <picture>
+    <source media="(max-width: 42rem)" srcSet={studioCapture(screen.id + '-mobile')} width="390" height="680" />
+    <img src={studioCapture(screen.id)} width="1180" height="620" alt={screen.alt} fetchPriority={lazy ? undefined : 'high'} loading={lazy ? 'lazy' : undefined} decoding={lazy ? 'async' : undefined} />
+  </picture>;
+}
+
+function Gallery() {
+  const [selected, setSelected] = useState(0);
+  const screen = screens[selected];
+
+  return <section className="wrap product-section" id="product" aria-labelledby="product-title">
+    <div className="section-intro">
+      <h2 id="product-title">جولة في الاستوديو</h2>
+    </div>
+    <div className="gallery">
+      <div className="gallery-options" role="group" aria-label="شاشات الاستوديو">
+        {screens.map(({ id, icon: Icon, label }, index) =>
+          <button key={id} type="button" aria-pressed={selected === index} onClick={() => setSelected(index)}>
+            <Icon size={17} aria-hidden="true" /> {label}
+          </button>)}
+      </div>
+      <figure className="gallery-figure" aria-live="polite">
+        <div className="screen-frame"><ProductScreen screen={screen} lazy /></div>
+        <figcaption>
+          <p>{screen.caption}</p>
+          {['desktop', 'mobile'].map((layout) =>
+            <a key={layout} className={'text-button full-image-' + layout}
+              href={studioCapture(screen.id + (layout === 'mobile' ? '-mobile' : ''))} target="_blank" rel="noreferrer">
+              <Expand size={16} aria-hidden="true" /> الصورة بالحجم الكامل
+            </a>)}
+        </figcaption>
+      </figure>
+    </div>
+  </section>;
+}
 
 export default function Home() {
-  return <LazyMotion features={domAnimation} strict><main id="main" className="landing">
-    <section className="brand-hero wrap" aria-labelledby="hero-title">
-      <div className="hero-copy">
-        <h1 id="hero-title">
-          <span className="visually-hidden">رمز صغير. يوصّل لأي شيء.</span>
-          <img src="/media/headline-first.webp" width="590" height="164" alt="" />
-          <img src="/media/headline-second.webp" width="978" height="214" alt="" />
-        </h1>
-        <p>حوّل رابطًا أو ملفًا أو جهة اتصال إلى رمز QR بتصميمك. اطبعه، غيّر وجهته، وتابع المسحات.</p>
+  useEffect(() => {
+    const section = location.hash.slice(1);
+    if (section === 'features' || section === 'product') document.getElementById(section)?.scrollIntoView();
+  }, []);
+
+  return <main id="main" className="landing">
+    <section className="orbital-opening" aria-labelledby="hero-heading">
+      <picture className="hero-scene" aria-hidden="true">
+        <source media="(max-width: 42rem)" srcSet="/media/morning-hills-mobile.webp" width="600" height="941" />
+        <img src="/media/morning-hills.webp" width="1672" height="941" fetchPriority="high" alt="" />
+      </picture>
+      <div className="hero-copy wrap">
+        <h1 id="hero-heading"><span>رمز واحد.</span> <span>يفتح أي وجهة.</span></h1>
+        <p>صمّم رمز QR لرابط أو ملف أو جهة اتصال. شاركه، وغيّر وجهته حتى بعد الطباعة.</p>
         <div className="hero-actions">
-          <a className="button primary" href="/studio/">أنشئ رمزًا <ArrowUpLeft size={19} aria-hidden="true" /></a>
-          <a className="text-button hero-secondary" href="#features">شوف المزايا <ArrowDown size={16} aria-hidden="true" /></a>
+          <a className="button primary" href="/studio/">أنشئ رمزًا <ArrowUpLeft size={18} aria-hidden="true" /></a>
+          <a className="text-button hero-secondary" href="#product">جولة في الاستوديو <ArrowDown size={16} aria-hidden="true" /></a>
         </div>
       </div>
-      <div id="product"><Demo /></div>
+      <a href="/studio/" className="hero-screen screen-frame wrap" aria-label="افتح استوديو QR">
+        <ProductScreen screen={screens[0]} />
+      </a>
+      <picture className="hero-foreground" aria-hidden="true">
+        <source media="(max-width: 42rem)" srcSet="/media/meadow-edge-mobile.webp" width="824" height="248" />
+        <img src="/media/meadow-edge.webp" width="1672" height="504" alt="" />
+      </picture>
     </section>
-    <section className="home-features wrap" id="features" aria-label="مزايا QR Everywhere">
-      {features.map(({ icon: Icon, title, copy }) =>
-        <article key={title}><span className="feature-icon"><Icon size={22} aria-hidden="true" /></span><h2>{title}</h2><p>{copy}</p></article>)}
+
+    <section className="wrap workflow" id="features" aria-labelledby="workflow-heading">
+      <div className="section-intro"><h2 id="workflow-heading">من الوجهة لأول مسحة</h2></div>
+      <ul>
+        {features.map(({ icon: Icon, title, copy }) => <li key={title}>
+          <span className="feature-icon"><Icon size={23} aria-hidden="true" /></span>
+          <h3>{title}</h3><p>{copy}</p>
+        </li>)}
+      </ul>
     </section>
-    <section className="wrap faq" id="faq" aria-labelledby="faq-title">
+
+    <Gallery />
+
+    <section className="wrap faq" aria-labelledby="faq-title">
       <h2 id="faq-title">أسئلة شائعة</h2>
-      <div>{questions.map(([question, answer]) => <details key={question}><summary>{question}<ChevronDown size={19} aria-hidden="true" /></summary><p>{answer}</p></details>)}</div>
+      <div>{questions.map(([question, answer]) => <details key={question}><summary>{question}<ChevronDown size={18} aria-hidden="true" /></summary><p>{answer}</p></details>)}</div>
     </section>
-    <section className="wrap closing" aria-labelledby="closing-title">
-      <div><h2 id="closing-title">عندك حاجة عايز تشاركها؟</h2><a className="button" href="/studio/">افتح الاستوديو <ArrowUpLeft size={18} aria-hidden="true" /></a></div>
-      <img src="/media/scanner-icon.webp" width="512" height="512" loading="lazy" alt="" />
+
+    <section className="closing" aria-labelledby="closing-title">
+      <picture aria-hidden="true">
+        <source media="(max-width: 42rem)" srcSet="/media/morning-hills-mobile.webp" />
+        <img src="/media/morning-hills.webp" width="1672" height="941" loading="lazy" decoding="async" alt="" />
+      </picture>
+      <div className="wrap">
+        <h2 id="closing-title">جاهز تعمل أول رمز؟</h2>
+        <a className="button primary" href="/studio/">افتح الاستوديو <ArrowUpLeft size={18} aria-hidden="true" /></a>
+      </div>
     </section>
-  </main></LazyMotion>;
+  </main>;
 }

@@ -26,6 +26,8 @@ The local studio runs at `http://localhost:4173/studio/`. The development server
 
 Register a Google OAuth web client with `https://qr.lordlabs.tech/api/auth/google/callback` as the authorized redirect URI. Save the OAuth credentials as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` Worker secrets. Google entry points appear only when both are set. Existing passkey users can link Google from **My codes**. The OAuth flow requests `openid profile`.
 
+For local OAuth testing, use a development Web application client. Add `http://127.0.0.1:4173/api/auth/google/callback` as an authorized redirect URI, or the same path on `http://localhost:4173` if that is the address you open. Put `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in the ignored `.env.local` file or supply them as process variables, then restart the dev server. The credentials are read by the local Worker adapter.
+
 ## Project layout
 
 | Path | Purpose |

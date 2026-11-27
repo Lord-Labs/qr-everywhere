@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Bookmark, Check, CircleDot, Download, FileText, ImagePlus, Link2, ScanLine, SlidersHorizontal, Square, UserRound, X } from 'lucide-react';
+import { Bookmark, Download, FileText, ImagePlus, Link2, ScanLine, SlidersHorizontal, UserRound, X } from 'lucide-react';
 import { api, scanUrl } from './api.js';
 import { arabicError } from './arabic-error.js';
 import { destination, maxFileBytes } from '../worker/model.mjs';
-import { exportPng, initialStyle, makeExampleArt, paintQr, readArtwork, swatches, verifyQr } from './qr.js';
+import { exportPng, initialStyle, makeExampleArt, paintQr, readArtwork, verifyQr } from './qr.js';
+import { LogoOptions, QrStyleControls } from './qr-style-controls.jsx';
 
 export const kinds = [
   { id: 'link', label: 'رابط', icon: Link2 },
@@ -68,13 +69,6 @@ const modes = [
   { id: 'Logo', label: 'شعار' },
   { id: 'Image blend', label: 'دمج صورة' },
 ];
-const shapes = [
-  { id: 'Square', label: 'مربعات' },
-  { id: 'Rounded', label: 'زوايا مستديرة' },
-  { id: 'Dots', label: 'نقاط' },
-];
-const colorNames = ['أسود حبري', 'بنفسجي', 'أخضر صنوبر', 'طيني', 'كحلي'];
-
 export function Editor({ username, onSignIn }) {
   const [kind, setKind] = useState('link');
   const [style, setStyle] = useState(initialStyle);
@@ -92,6 +86,8 @@ export function Editor({ username, onSignIn }) {
   const upload = useRef(null);
   const form = useRef(null);
   const problem = useRef(null);
+  const customization = useRef(null);
+  const checkedDesign = useRef(null);
 
   let staticTarget = '';
   if (kind === 'link') {
@@ -112,11 +108,35 @@ export function Editor({ username, onSignIn }) {
   }
 
   function styleValue(name, nextValue) {
-    setStyle((previous) => ({ ...previous, [name]: nextValue }));
+    setStyle((previous) => ({
+      ...previous,
+      [name]: nextValue,
+      ...(name === 'finderInk' && nextValue === null ? { finderCenterInk: null } : {}),
+    }));
+    setNote('');
+  }
+
+  function applyPreset(look) {
+    setStyle((previous) => ({
+      ...initialStyle,
+      mode: previous.mode,
+      logoSize: previous.logoSize,
+      logoShape: previous.logoShape,
+      margin: previous.margin,
+      ...look,
+    }));
+    setNote('');
+  }
+
+  function resetDesign() {
+    setStyle(initialStyle);
     setNote('');
   }
 
   useEffect(() => {
+    const previous = checkedDesign.current;
+    if (previous?.target === previewTarget && previous.style === style && previous.image === image) return;
+    checkedDesign.current = null;
     try {
       paintQr(canvas.current, previewTarget, style, image, 0.78);
       setCheck(null);
@@ -135,6 +155,7 @@ export function Editor({ username, onSignIn }) {
   }
 
   function verify(target = previewTarget) {
+    checkedDesign.current = { target, style, image };
     try {
       const attempts = style.mode === 'Image blend' && image ? [0.78, 0.87, 0.94, 1] : [1];
       for (const strength of attempts) {
@@ -180,6 +201,7 @@ export function Editor({ username, onSignIn }) {
     setError('');
     setNote('');
     try {
+      if (!published && kind !== 'link' && !verify()) return;
       const saved = published || (kind !== 'link' && await publish());
       const target = saved ? scanUrl(saved.id) : staticTarget;
       if (!verify(target)) return;
@@ -201,73 +223,69 @@ export function Editor({ username, onSignIn }) {
     finally { setBusy(''); }
   }
 
-  return <section className="studio wrap" id="studio" aria-labelledby="studio-title">
+  return <section className="studio" id="studio" aria-labelledby="studio-title">
     <div className="studio-lead">
       <h1 id="studio-title" className="studio-title">أنشئ رمز QR</h1>
-      <p>اختر وجهة الرمز ونزّله.</p>
+      <p>اختَر الوجهة ونزّل رمزك.</p>
     </div>
-    <div className="studio-card">
-      <form className="settings" ref={form} onSubmit={download} action="/api/codes" method="post" aria-label="محرر رمز QR">
+    <div className="studio-workbench">
+      <form className="settings" id="qr-editor" ref={form} onSubmit={download} action="/api/codes" method="post" aria-label="محرر رمز QR">
         <fieldset className="editor-fields" disabled={Boolean(busy)}>
           <legend className="visually-hidden">إعدادات الرمز</legend>
-          <OptionRow legend="نوع الوجهة" name="new-kind" options={kinds} selected={kind} onChange={(next) => { setKind(next); reset(); }} />
-          <DestinationFields kind={kind} values={values} update={value} prefix="studio-" invalid={!!error} errorId="studio-error" />
-          <details className="style-block">
-            <summary><SlidersHorizontal size={18} aria-hidden="true" /> خصّص التصميم</summary>
-            <div className="panel-block style-fields">
-              <OptionRow legend="نمط التصميم" name="style-mode" options={modes} selected={style.mode} onChange={(next) => styleValue('mode', next)} />
-              <div className="design-row">
-                <fieldset className="color-set">
-                  <legend>لون الرمز</legend>
-                  <div className="swatches">
-                    {swatches.map((color, index) => <button type="button" key={color} title={colorNames[index]} aria-label={colorNames[index]}
-                      aria-pressed={style.ink === color} className="swatch" style={{ '--swatch': color }} onClick={() => styleValue('ink', color)}>{style.ink === color && <Check size={15} />}</button>)}
-                    <label className="custom-ink" title="لون مخصص"><span className="visually-hidden">لون مخصص</span><input type="color" name="ink" value={style.ink} onChange={(event) => styleValue('ink', event.target.value)} /></label>
-                  </div>
-                </fieldset>
-                <fieldset className="shape-set">
-                  <legend>شكل الوحدات</legend>
-                  <div className="shape-options">
-                    {shapes.map(({ id, label }) => <button type="button" key={id} aria-label={label} title={label} aria-pressed={style.shape === id} onClick={() => styleValue('shape', id)}>
-                      {id === 'Dots' ? <CircleDot size={16} /> : <Square size={16} strokeWidth={id === 'Square' ? 2.8 : 1.5} />}
-                    </button>)}
-                  </div>
-                </fieldset>
-              </div>
-              {style.mode !== 'Classic' && <div className="art-upload">
-                <label className="field" htmlFor="artwork"><span>{style.mode === 'Logo' ? 'ارفع شعارًا أو صورة' : 'ارفع صورة أو رسمة'}</span>
-                  <input id="artwork" ref={upload} name="artwork" type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => selectArt(event.target.files[0])} />
-                </label>
-                <div className="art-buttons"><button type="button" className="text-button" onClick={() => { setImage(makeExampleArt()); setImageName('صورة تجريبية'); setArtError(''); if (upload.current) upload.current.value = ''; }}><ImagePlus size={16} /> جرّب صورة</button>
-                  {image && <button type="button" className="text-button" onClick={() => { setImage(null); setImageName(''); if (upload.current) upload.current.value = ''; }}><X size={16} /> أزل الصورة</button>}</div>
-                {imageName && <small>{imageName}</small>}
-                {artError && <p className="error" role="alert">{artError}</p>}
-              </div>}
-              <label className="field" htmlFor="studio-title-input"><span>اسم الرمز <small>(اختياري)</small></span>
-                <input id="studio-title-input" name="title" type="text" maxLength={80} dir="auto" placeholder="مثال: قائمة الصيف" value={title} onChange={(event) => setTitle(event.target.value)} />
+          <section className="editor-section" aria-labelledby="destination-heading">
+            <h2 id="destination-heading">الوجهة</h2>
+            <OptionRow legend="نوع الوجهة" name="new-kind" options={kinds} selected={kind} onChange={(next) => { setKind(next); reset(); }} className="destination-options" />
+            <DestinationFields kind={kind} values={values} update={value} prefix="studio-" invalid={!!error} errorId="studio-error" />
+          </section>
+          <details className="editor-options" id="qr-customization" ref={customization}>
+            <summary><SlidersHorizontal size={17} aria-hidden="true" /> تخصيص الرمز</summary>
+            <div className="editor-section">
+              <QrStyleControls style={style} change={styleValue} applyPreset={applyPreset} reset={resetDesign} />
+              <section className="design-group design-options" aria-labelledby="qr-art-heading">
+                <h3 id="qr-art-heading">الصورة والشعار</h3>
+                <OptionRow legend="نمط التصميم" name="style-mode" options={modes} selected={style.mode} onChange={(next) => styleValue('mode', next)} />
+                {style.mode !== 'Classic' && <div className="art-upload">
+                  <label className="field" htmlFor="artwork"><span>{style.mode === 'Logo' ? 'ارفع شعارًا أو صورة' : 'ارفع صورة أو رسمة'}</span>
+                    <input id="artwork" ref={upload} name="artwork" type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => selectArt(event.target.files[0])} />
+                  </label>
+                  <div className="art-buttons"><button type="button" className="text-button" onClick={() => { setImage(makeExampleArt()); setImageName('صورة تجريبية'); setArtError(''); if (upload.current) upload.current.value = ''; }}><ImagePlus size={16} /> جرّب صورة</button>
+                    {image && <button type="button" className="text-button" onClick={() => { setImage(null); setImageName(''); if (upload.current) upload.current.value = ''; }}><X size={16} /> أزل الصورة</button>}</div>
+                  {imageName && <small>{imageName}</small>}
+                  {artError && <p className="error" role="alert">{artError}</p>}
+                </div>}
+                {style.mode === 'Logo' && <LogoOptions style={style} change={styleValue} />}
+              </section>
+              <label className="field editor-name" htmlFor="studio-title-input"><span>اسم الرمز <small>(اختياري)</small></span>
+                <input id="studio-title-input" name="title" type="text" maxLength={80} dir="auto" placeholder="مثال: قائمة المقهى" value={title} onChange={(event) => setTitle(event.target.value)} />
               </label>
             </div>
           </details>
         </fieldset>
-        <div className="editor-actions">
-          <button type="submit" className="button primary" disabled={Boolean(busy)}><Download size={19} aria-hidden="true" /> {busy === 'download' ? 'جارٍ التنزيل…' : 'نزّل الرمز PNG'}</button>
-          {published
-            ? <a className="button secondary" href={'#codes/' + published.id}>إدارة الرمز</a>
-            : kind === 'link' && <button type="button" className="button secondary" disabled={Boolean(busy)} onClick={save}><Bookmark size={17} aria-hidden="true" /> {busy === 'save' ? 'جارٍ الحفظ…' : 'احفظه للتعديل'}</button>}
-        </div>
-        <div className="editor-feedback" role="status">{note}</div>
         {error && <p className="error" role="alert" id="studio-error" ref={problem} tabIndex={-1}>{error}</p>}
-        {published && !username && <p className="save-access">لفتح رموزك على أي جهاز، <button type="button" className="text-button" onClick={onSignIn}>سجّل الدخول</button>.</p>}
       </form>
-      <div className="preview-panel">
-        <div className="preview-top"><span><span className="preview-indicator" /> المعاينة</span><span>{published ? 'قابل للتعديل' : staticTarget ? 'رابط مباشر' : 'تجريبي'}</span></div>
-        <div className="preview-stage"><div className="preview-paper"><canvas ref={canvas} aria-label="معاينة رمز QR" role="img" /></div></div>
+      <section className="preview-panel" id="qr-preview" aria-labelledby="preview-heading">
+        <div className="preview-top">
+          <h2 id="preview-heading">المعاينة</h2>
+          <a className="text-button design-preview-link" href="#qr-customization" onClick={() => { customization.current.open = true; }}>التخصيص</a>
+          <span className="preview-status-label">{published ? 'قابل للتعديل' : staticTarget ? 'رابط مباشر' : 'تجريبي'}</span>
+        </div>
+        <div className="preview-stage">
+          <div className="preview-paper"><canvas ref={canvas} aria-label="معاينة رمز QR" role="img" /></div>
+        </div>
         <div className="preview-bottom">
           <span dir="auto" className="preview-target" title={publishedTarget || staticTarget}>{publishedTarget || staticTarget ? previewTarget.replace(/^https?:\/\//, '') : 'بانتظار الوجهة'}</span>
           <button type="button" className="text-button" disabled={Boolean(busy)} onClick={() => verify()}><ScanLine size={17} aria-hidden="true" /> افحص القراءة</button>
         </div>
         {check && <p className={check.ok ? 'preview-status success' : 'preview-status error'} role="status">{check.message}</p>}
-      </div>
+        <div className="editor-actions">
+          <button form="qr-editor" type="submit" className="button primary" disabled={Boolean(busy)}><Download size={19} aria-hidden="true" /> {busy === 'download' ? 'جارٍ التنزيل…' : 'نزّل الرمز PNG'}</button>
+          {published
+            ? <a className="button secondary" href={'#codes/' + published.id}>إدارة الرمز</a>
+            : kind === 'link' && <button type="button" className="button secondary" disabled={Boolean(busy)} onClick={save}><Bookmark size={17} aria-hidden="true" /> {busy === 'save' ? 'جارٍ الحفظ…' : 'احفظه للتعديل'}</button>}
+        </div>
+        <div className="editor-feedback" role="status">{note}</div>
+        {published && !username && <p className="save-access">لفتح رموزك على أي جهاز، <button type="button" className="text-button" onClick={onSignIn}>سجّل الدخول</button>.</p>}
+      </section>
     </div>
   </section>;
 }

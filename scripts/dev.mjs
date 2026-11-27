@@ -1,12 +1,13 @@
 import { mkdirSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { Readable } from 'node:stream';
-import { createServer as createViteServer } from 'vite';
+import { createServer as createViteServer, loadEnv } from 'vite';
 import worker from '../worker/index.mjs';
 import { openLocalDatabase } from './local-db.mjs';
 
 mkdirSync('.data', { recursive: true });
 const DB = openLocalDatabase('.data/qr-everywhere.sqlite');
+const { GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET } = loadEnv('development', process.cwd(), 'GOOGLE_');
 const api = createServer(async (incoming, outgoing) => {
   try {
     const method = incoming.method;
@@ -16,7 +17,7 @@ const api = createServer(async (incoming, outgoing) => {
       method, headers: incoming.headers,
       ...(['GET', 'HEAD'].includes(method) ? {} : { body: Readable.toWeb(incoming), duplex: 'half' }),
     });
-    const response = await worker.fetch(request, { DB, GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET });
+    const response = await worker.fetch(request, { DB, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET });
     const headers = Object.fromEntries(response.headers);
     if (response.headers.has('Set-Cookie')) headers['set-cookie'] = response.headers.getSetCookie();
     outgoing.writeHead(response.status, headers);

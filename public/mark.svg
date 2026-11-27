@@ -1,1 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#171717"/><g fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M7 7h7v7H7zm11 0h7v7h-7zM7 18h7v7H7z"/></g><path fill="#ffffff" d="M18 18h3v3h-3zm4 4h3v3h-3zm0-4h3v3h-3zm-4 4h3v3h-3z"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+  <title id="title">QR Everywhere</title>
+  <rect x="5" y="5" width="246" height="246" rx="60" fill="#e0eae1"/>
+  <path d="M173 84h-54a43 43 0 0 0-43 43v10a43 43 0 0 0 43 43h13m48-54v54" fill="none" stroke="#3d5c4c" stroke-width="19" stroke-linecap="round"/>
+  <rect x="113" y="117" width="31" height="31" rx="11" fill="#3d5c4c"/>
+</svg>
